@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#06111d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JARVIS">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <title>J.A.R.V.I.S. — Personal AI</title>
+  <style>
+    :root {
+      --bg:#030912; --panel:rgba(7,24,39,.82); --panel2:rgba(9,34,53,.68);
+      --line:rgba(63,190,255,.28); --cyan:#42caff; --cyan2:#9be7ff;
+      --muted:#78a9c2; --white:#eaf8ff; --green:#55efba;
+      --safe-top:env(safe-area-inset-top); --safe-bottom:env(safe-area-inset-bottom);
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at 50% 20%,#0b2940 0%,#061321 34%,#030912 78%);color:var(--white);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    body{padding:calc(12px + var(--safe-top)) 14px calc(16px + var(--safe-bottom));}
+    button,input{font:inherit}
+    .app{max-width:620px;margin:0 auto}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 2px 16px}
+    .brand{letter-spacing:.22em;color:var(--cyan);font-size:19px;font-weight:800;text-shadow:0 0 16px #169bdc}
+    .sub{font-size:9px;letter-spacing:.18em;color:#8bb8ce;margin-top:3px}
+    .clock{text-align:right;font-variant-numeric:tabular-nums}
+    #time{font-size:20px;font-weight:700;letter-spacing:.08em}
+    #date{font-size:10px;color:var(--muted);margin-top:3px}
+    .statusline{display:flex;align-items:center;gap:7px;color:var(--green);font-size:10px;letter-spacing:.14em;margin:0 2px 14px}
+    .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}
+    .core-card{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:22px;background:linear-gradient(150deg,rgba(12,42,65,.78),rgba(3,14,25,.88));padding:20px 14px 16px;box-shadow:0 0 28px rgba(0,153,255,.08),inset 0 0 26px rgba(39,174,255,.04)}
+    .core-card:before,.core-card:after{content:"";position:absolute;pointer-events:none;border:1px solid rgba(66,202,255,.16);border-radius:50%;width:290px;height:290px;left:50%;top:50%;transform:translate(-50%,-50%)}
+    .core-card:after{width:230px;height:230px;border-style:dashed;animation:spin 38s linear infinite}
+    @keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+    .core-wrap{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center}
+    .core{width:174px;height:174px;display:grid;place-items:center;position:relative;margin:4px 0 12px}
+    .ring{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(66,202,255,.3);box-shadow:0 0 24px rgba(66,202,255,.22),inset 0 0 20px rgba(66,202,255,.08)}
+    .ring.r2{inset:11px;border:1px dashed rgba(115,224,255,.72);animation:spin 18s linear infinite}
+    .ring.r3{inset:24px;border:5px solid transparent;border-top-color:#65dcff;border-right-color:rgba(65,191,255,.5);filter:drop-shadow(0 0 8px #1ab9ff);animation:spin 7s linear infinite}
+    .ring.r4{inset:38px;border:1px solid rgba(94,221,255,.65);box-shadow:inset 0 0 22px rgba(38,186,255,.24)}
+    .core-text{text-align:center;text-shadow:0 0 18px #26baff}
+    .core-text strong{display:block;font-size:20px;letter-spacing:.12em;color:#c8f4ff}
+    .core-text span{display:block;color:var(--cyan);font-size:10px;letter-spacing:.28em;margin-top:5px}
+    .core-caption{font-size:10px;color:#9bc9df;letter-spacing:.2em}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+    .tile{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--panel);min-height:76px}
+    .tile-head{font-size:9px;color:var(--muted);letter-spacing:.17em;margin-bottom:8px}
+    .tile-value{font-size:15px;font-weight:650}
+    .tile-note{font-size:10px;color:#83b5cd;margin-top:4px}
+    .green{color:var(--green)} .blue{color:var(--cyan2)}
+    .section-head{display:flex;justify-content:space-between;align-items:center;margin:18px 2px 9px}
+    .section-head strong{font-size:11px;letter-spacing:.18em;color:#b7eaff}
+    .section-head span{font-size:9px;color:var(--muted)}
+    .chat{border:1px solid var(--line);border-radius:18px;background:rgba(4,17,29,.86);padding:12px;min-height:220px;max-height:330px;overflow:auto}
+    .message{max-width:92%;padding:11px 12px;border-radius:13px;margin:7px 0;font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+    .assistant{background:rgba(15,54,78,.82);border:1px solid rgba(66,202,255,.22);border-top-left-radius:4px}
+    .user{margin-left:auto;background:rgba(16,91,135,.45);border:1px solid rgba(66,202,255,.32);border-top-right-radius:4px}
+    .sender{font-size:9px;letter-spacing:.16em;color:var(--cyan);margin-bottom:4px}
+    .chips{display:flex;gap:7px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+    .chip{white-space:nowrap;border:1px solid rgba(66,202,255,.3);background:rgba(7,34,53,.8);color:#b9eaff;border-radius:999px;padding:8px 11px;font-size:10px}
+    .composer{display:flex;gap:8px;margin-top:10px;align-items:center}
+    .composer input{flex:1;min-width:0;background:rgba(5,20,33,.95);border:1px solid rgba(66,202,255,.32);border-radius:13px;color:white;padding:13px 12px;outline:none;font-size:13px}
+    .composer input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(66,202,255,.08)}
+    .action{border:1px solid rgba(66,202,255,.45);background:linear-gradient(180deg,#0c4567,#08283f);color:#e6faff;border-radius:12px;min-width:44px;height:44px;font-size:17px;box-shadow:0 0 15px rgba(31,166,231,.12)}
+    .action:active,.chip:active{transform:scale(.97)}
+    .bottom{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:13px}
+    .bottom button{border:1px solid var(--line);background:rgba(6,24,39,.85);border-radius:13px;color:#aee8ff;padding:11px 6px;font-size:10px;letter-spacing:.08em}
+    .bottom b{display:block;font-size:17px;margin-bottom:4px}
+    .foot{text-align:center;color:#557f95;font-size:9px;letter-spacing:.12em;margin:17px 0 4px}
+    .toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#0c2c42;border:1px solid var(--line);border-radius:12px;padding:10px 14px;color:#dff8ff;font-size:12px;transition:.25s;z-index:10;max-width:90%;text-align:center}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+    @media(min-width:540px){body{padding-top:24px}.core{width:190px;height:190px}.core-card{padding:25px}.chat{max-height:390px}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div><div class="brand">J.A.R.V.I.S.</div><div class="sub">JUST A RATHER VERY INTELLIGENT SYSTEM</div></div>
+    <div class="clock"><div id="time">--:--:--</div><div id="date">載入日期…</div></div>
+  </header>
+
+  <div class="statusline"><span class="dot"></span><span id="system-status">LOCAL INTERFACE READY</span></div>
+
+  <section class="core-card">
+    <div class="core-wrap">
+      <div class="core" aria-label="JARVIS AI core animation">
+        <div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div><div class="ring r4"></div>
+        <div class="core-text"><strong>J.A.R.V.I.S.</strong><span>STANDBY</span></div>
+      </div>
+      <div class="core-caption">PERSONAL ASSISTANT // V1.0</div>
+    </div>
+  </section>
+
+  <section class="grid" aria-label="System cards">
+    <div class="tile"><div class="tile-head">AI CORE</div><div class="tile-value green" id="ai-status">DEMO MODE</div><div class="tile-note">等待連接 AI 服務</div></div>
+    <div class="tile"><div class="tile-head">NETWORK</div><div class="tile-value blue" id="network-status">CHECKING</div><div class="tile-note">依 iPhone 網路狀態顯示</div></div>
+    <div class="tile"><div class="tile-head">VOICE OUTPUT</div><div class="tile-value blue" id="voice-status">READY</div><div class="tile-note">使用裝置語音朗讀</div></div>
+    <div class="tile"><div class="tile-head">WEATHER MODULE</div><div class="tile-value">NOT CONNECTED</div><div class="tile-note">尚未接入即時天氣資料</div></div>
+  </section>
+
+  <div class="section-head"><strong>AI COMMUNICATION</strong><span>SECURE CHANNEL // DEMO</span></div>
+  <section class="chat" id="chat" aria-live="polite">
+    <div class="message assistant"><div class="sender">J.A.R.V.I.S.</div>系統已啟動。你好，我是你的個人助理。你可以輸入指令，或使用下方快捷指令測試介面。</div>
+  </section>
+
+  <div class="chips">
+    <button class="chip" data-prompt="介紹一下你可以做什麼">你能做什麼？</button>
+    <button class="chip" data-prompt="現在時間">現在時間</button>
+    <button class="chip" data-prompt="系統狀態">系統狀態</button>
+    <button class="chip" data-prompt="幫我安排今天的待辦事項">安排今天</button>
+  </div>
+
+  <form class="composer" id="composer">
+    <button class="action" type="button" id="mic" aria-label="語音輸入提示">⌁</button>
+    <input id="prompt" type="text" autocomplete="off" placeholder="輸入訊息或指令…" aria-label="輸入訊息">
+    <button class="action" type="submit" aria-label="傳送">➤</button>
+  </form>
+
+  <nav class="bottom">
+    <button type="button" id="speak"><b>◖))</b>朗讀回覆</button>
+    <button type="button" id="clear"><b>⌫</b>清除對話</button>
+    <button type="button" id="help"><b>ⓘ</b>使用說明</button>
+  </nav>
+  <div class="foot">J.A.R.V.I.S. // PERSONAL INTERFACE // V1.0</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const chat = $("chat");
+  let lastReply = "系統已啟動。你好，我是你的個人助理。";
+  let history = [];
+
+  function updateClock(){
+    const now = new Date();
+    $("time").textContent = now.toLocaleTimeString("zh-TW", {hour12:false});
+    $("date").textContent = now.toLocaleDateString("zh-TW", {year:"numeric",month:"2-digit",day:"2-digit",weekday:"short"});
+  }
+  updateClock(); setInterval(updateClock,1000);
+
+  function updateNetwork(){
+    const online = navigator.onLine;
+    $("network-status").textContent = online ? "ONLINE" : "OFFLINE";
+    $("network-status").className = "tile-value " + (online ? "green" : "");
+    $("system-status").textContent = online ? "LOCAL INTERFACE READY" : "OFFLINE MODE";
+  }
+  updateNetwork();
+  window.addEventListener("online",updateNetwork);
+  window.addEventListener("offline",updateNetwork);
+
+  function toast(message){
+    const el=$("toast"); el.textContent=message; el.classList.add("show");
+    clearTimeout(toast.timer); toast.timer=setTimeout(()=>el.classList.remove("show"),2600);
+  }
+  function addMessage(text, who){
+    const wrap=document.createElement("div");
+    wrap.className="message "+(who==="user"?"user":"assistant");
+    if(who!=="user"){
+      const sender=document.createElement("div"); sender.className="sender"; sender.textContent="J.A.R.V.I.S."; wrap.appendChild(sender);
+    }
+    const body=document.createElement("div"); body.textContent=text; wrap.appendChild(body);
+    chat.appendChild(wrap); chat.scrollTop=chat.scrollHeight;
+  }
+  function demoReply(text){
+    const q=text.toLowerCase();
+    if(q.includes("時間") || q.includes("time")) return "現在時間是 "+new Date().toLocaleTimeString("zh-TW",{hour12:false})+"。";
+    if(q.includes("狀態") || q.includes("status")) return "介面正常運作。網路："+(navigator.onLine?"已連線":"離線")+"；AI：示範模式；語音朗讀："+("speechSynthesis" in window?"可用":"不可用")+"。注意：這不是 iPhone 的 CPU、電量或硬體診斷。";
+    if(q.includes("做什麼") || q.includes("功能")) return "目前這是第一階段介面：即時時鐘、網路狀態、對話視窗、快捷指令與語音朗讀。下一階段可以接上真正的 AI 後端、天氣服務與 iOS 捷徑。";
+    if(q.includes("安排") || q.includes("待辦")) return "可以先把今天的事情分成三類：① 必須完成 ② 有空再做 ③ 休息與活動。把你的待辦事項傳給我，我可以在正式 AI 連線後協助排序。";
+    if(q.includes("你好") || q.includes("hello")) return "你好。J.A.R.V.I.S. 已待命，請下達指令。";
+    return "我已收到你的指令：「"+text+"」。目前處於示範模式，尚未連接真正的 AI 模型。完成安全的後端連線後，我就能提供自然語言回答。";
+  }
+  async function send(text){
+    const value=(text||"").trim(); if(!value) return;
+    addMessage(value,"user"); $("prompt").value="";
+    history.push({role:"user",content:value});
+    addMessage("正在處理…","assistant");
+    const pending=chat.lastElementChild;
+    let reply;
+    try{
+      // Future integration: create a secure server endpoint at /api/chat.
+      // Never put a private AI API key in this browser file.
+      const response=await fetch("/api/chat",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({messages:history.slice(-12)})
+      });
+      if(!response.ok) throw new Error("AI endpoint not configured");
+      const data=await response.json();
+      reply=(data.reply||data.output_text||"已收到回覆，但內容是空的。").toString();
+      $("ai-status").textContent="CONNECTED";
+      $("ai-status").className="tile-value green";
+    }catch(e){
+      reply=demoReply(value);
+      $("ai-status").textContent="DEMO MODE";
+      $("ai-status").className="tile-value green";
+    }
+    pending.remove();
+    addMessage(reply,"assistant");
+    lastReply=reply;
+    history.push({role:"assistant",content:reply});
+  }
+
+  $("composer").addEventListener("submit",(e)=>{e.preventDefault();send($("prompt").value);});
+  document.querySelectorAll("[data-prompt]").forEach(btn=>btn.addEventListener("click",()=>send(btn.dataset.prompt)));
+  $("mic").addEventListener("click",()=>{
+    $("prompt").focus();
+    toast("iPhone Safari 不支援穩定的網頁語音辨識；請點鍵盤上的麥克風使用 iOS 語音輸入。");
+  });
+  $("speak").addEventListener("click",()=>{
+    if(!("speechSynthesis" in window)){toast("此瀏覽器目前不支援語音朗讀。");return;}
+    window.speechSynthesis.cancel();
+    const utterance=new SpeechSynthesisUtterance(lastReply);
+    utterance.lang="zh-TW"; utterance.rate=0.95;
+    window.speechSynthesis.speak(utterance);
+  });
+  $("clear").addEventListener("click",()=>{
+    chat.innerHTML=""; history=[];
+    lastReply="對話已清除。";
+    addMessage("對話已清除。系統仍在待命。","assistant");
+  });
+  $("help").addEventListener("click",()=>toast("目前是可操作的介面原型；真正 AI、天氣與 iOS 捷徑需要下一階段連接。"));
+  if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+    window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+  }
+})();
+</script>
+</body>
+</html>
