@@ -180,14 +180,30 @@ input.addEventListener("keydown", function(event) {
   if (event.key === "Enter") sendMessage();
 });
 
+
 function speak(text) {
   if (!("speechSynthesis" in window)) return;
+
   window.speechSynthesis.cancel();
+
   const speech = new SpeechSynthesisUtterance(text);
-  speech.lang = "zh-TW";
-  speech.rate = 1;
+  speech.lang = "en-GB";
+  speech.rate = 0.85;
+  speech.pitch = 0.75;
+  speech.volume = 1;
+
+  const voices = window.speechSynthesis.getVoices();
+  const britishVoice = voices.find(v =>
+    v.lang.toLowerCase() === "en-gb"
+  );
+
+  if (britishVoice) {
+    speech.voice = britishVoice;
+  }
+
   window.speechSynthesis.speak(speech);
 }
+
 
 function startVoice() {
   const Recognition =
